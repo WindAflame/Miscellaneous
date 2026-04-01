@@ -1,12 +1,25 @@
-#!/usr/bin/env bash
+#!/bin/bash
+set -uo pipefail
 
-LOCK=${1:-$(pwd)/package-lock.json}
-OUT=${2:-$(pwd)/tarballs}
-LOG_FILE="download.log"
+LOCK=${1:-package-lock.json}
+OUT=${2:-tarballs}
+LOG_FILE=${LOG_FILE:-download.log}
 
 # Counters
 DOWNLOADED_COUNT=0
 ERROR_COUNT=0
+
+usage() {
+    echo "Usage: $(basename "$0") [LOCK] [OUT]"
+    echo ""
+    echo "Arguments:"
+    echo "  LOCK  Path to package-lock.json (default: package-lock.json)"
+    echo "  OUT   Output directory for tarballs (default: tarballs)"
+    echo ""
+    echo "Environment:"
+    echo "  LOG_FILE  Log file path (default: download.log)"
+    exit 0
+}
 
 check_requirements() {
     # Check if download-tgz is installed
@@ -70,7 +83,7 @@ download_tarballs() {
         # Count downloaded tarballs
         DOWNLOADED_COUNT=$(find "$OUT" -type f -name "*.tgz" 2>/dev/null | wc -l)
     else
-        echo "✗ ERROR: Download process failed"
+        echo "[ERROR] Download process failed"
         ERROR_COUNT=1
     fi
 }
@@ -89,6 +102,7 @@ generate_summary() {
 }
 
 # Main
+[[ "${1:-}" == "-h" || "${1:-}" == "--help" ]] && usage
 check_requirements
 download_tarballs
 generate_summary
