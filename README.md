@@ -6,50 +6,24 @@ A collection of utility scripts for various purposes.
 
 Scripts to add missing tools to Git Bash on Windows.
 
-### git4win_install_wget
+| Tool | Description |
+|------|-------------|
+| [git4win_install_wget](git4win_install_wget/README.md) | Installs `wget` on Git Bash |
+| [git4win_install_makefile](git4win_install_makefile/README.md) | Installs `make` on Git Bash |
+| [git4win_install_nvm](git4win_install_nvm/README.md) | Link to `nvm` installation docs |
 
-Installs `wget` on Git Bash.
+## NPM Package Manager
 
-```bash
-./git4win_install_wget/setup.sh      # Install
-./git4win_install_wget/setup.sh -v   # Install (verbose)
-./git4win_install_wget/setup.sh -u   # Uninstall
-```
+Scripts for downloading and publishing npm packages as tarballs. See [npm_package_manager/README.md](npm_package_manager/README.md).
 
-**Source:** [eternallybored.org](https://eternallybored.org/misc/wget/)
-
-### git4win_install_makefile
-
-Installs `make` on Git Bash.
-
-```bash
-./git4win_install_makefile/setup.sh      # Install
-./git4win_install_makefile/setup.sh -v   # Install (verbose)
-./git4win_install_makefile/setup.sh -u   # Uninstall
-```
-
-**Source:** [ezwinports](https://sourceforge.net/projects/ezwinports/files/)
-
-### Common Features
-
-All installation scripts share:
-
-| Option | Description |
+| Script | Description |
 |--------|-------------|
-| (none) | Silent installation |
-| `-v` | Verbose mode (show details) |
-| `-u` | Uninstall |
+| `download_tarballs_from_npm.sh` | Download tarballs from a `package-lock.json` via `jq` + `curl` |
+| `node-tgz-downloader.sh` | Download tarballs via `node-tgz-downloader` |
+| `publish_npm_tarballs_to_registry.sh` | Publish tarballs to an npm-compatible registry |
 
-Each script performs:
-- Requirements check (`check_requirements`)
-- Install/uninstall (`setup`/`uninstall`)
-- Status display (`status`)
+## Ubuntu Tools
 
-## NPM Tools
-
-### npm_tarballs
-
-Scripts for downloading and publishing npm packages.
-
-- `download_npm_tarballs.sh` - Download npm tarballs
-- `publish_npm_to_registry.sh` - Publish to an npm registry
+| Tool | Description |
+|------|-------------|
+| [ubuntu_install_zola](ubuntu_install_zola/README.md) | Install or update the Zola static site generator |
