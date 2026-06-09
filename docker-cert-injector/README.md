@@ -1,19 +1,99 @@
-# cert-inject
+# docker-cert-injector
 
-aa
+Injects an enterprise CA certificate into any Docker image, with automatic OS detection.
 
-## Alpine de base
+## How it works
 
-docker build --build-arg BASE_IMAGE=alpine:3.20 -t my-alpine .
+The `Dockerfile` copies the `bases/` scripts into the image and runs `bases/install-cert.sh`.
+That script detects the available package manager and delegates to the matching script:
 
-## Python sur Alpine
+| Script | Package manager | Distros |
+| --- | --- | --- |
+| `bases/apk.sh` | `apk` | Alpine, python:alpine, sonar-scanner |
+| `bases/apt.sh` | `apt-get` | Debian, Ubuntu, python:slim |
+| `bases/dnf.sh` | `dnf` | RHEL 8+, Fedora, UBI8 |
+| `bases/yum.sh` | `yum` | CentOS 7, RHEL 7 |
+| `bases/zypper.sh` | `zypper` | openSUSE, SLES |
 
-docker build --build-arg BASE_IMAGE=python:3.12-alpine -t my-python .
+## Setup
 
-## SonarScanner
+1. Copy `.env.template` to `.env` and fill in the values:
 
-docker build --build-arg BASE_IMAGE=sonarsource/sonar-scanner-cli:7.2.0 -t my-sonar .
+```bash
+cp .env.template .env
+```
 
-## Avec un certificat non standard
+```dotenv
+BASE_IMAGE=python
+BASE_IMAGE_TAG=3.12-alpine
+CERT_FILE=company-ca.crt
+```
 
-docker build --build-arg BASE_IMAGE=ubuntu:24.04 --build-arg CERT_FILE=mon-cert.crt -t my-ubuntu .
+`FULL_BASE_IMAGE` and `OUTPUT_TAG` are computed automatically from those values.
+
+1. Place your certificate file at the root of the project:
+
+```text
+docker-cert-injector/
+└── company-ca.crt   ← your certificate here
+```
+
+## Build
+
+```bash
+./scripts/build.sh
+```
+
+The script will:
+
+- Generate `.env` from `.env.template` if it does not exist yet
+- Validate that `BASE_IMAGE`, `BASE_IMAGE_TAG` and `CERT_FILE` are set
+- Check that the certificate file is present
+- Run `docker build` with the correct arguments
+
+## Examples
+
+### Alpine
+
+```dotenv
+BASE_IMAGE=alpine
+BASE_IMAGE_TAG=3.20
+CERT_FILE=company-ca.crt
+```
+
+### Python on Alpine
+
+```dotenv
+BASE_IMAGE=python
+BASE_IMAGE_TAG=3.12-alpine
+CERT_FILE=company-ca.crt
+```
+
+### SonarScanner
+
+```dotenv
+BASE_IMAGE=sonarsource/sonar-scanner-cli
+BASE_IMAGE_TAG=7.2.0
+CERT_FILE=company-ca.crt
+```
+
+The output image is tagged `${BASE_IMAGE}:${BASE_IMAGE_TAG}-modified` by default (configurable via `OUTPUT_TAG` in `.env`).
+
+## Project structure
+
+```text
+docker-cert-injector/
+├── .env.template          # variables template — commit this
+├── .env                   # your local values — git-ignored
+├── Dockerfile
+├── bases/
+│   ├── install-cert.sh    # entrypoint: detects OS, calls the right script
+│   ├── apk.sh
+│   ├── apt.sh
+│   ├── dnf.sh
+│   ├── yum.sh
+│   └── zypper.sh
+└── scripts/
+    ├── env.sh             # generates .env from template if absent, then sources it
+    └── build.sh           # validates env, runs docker build
+```
