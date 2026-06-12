@@ -5,7 +5,10 @@ Injects an enterprise CA certificate into any Docker image, with automatic OS de
 ## How it works
 
 The `Dockerfile` copies the `bases/` scripts into the image and runs `bases/install-cert.sh`.
-That script detects the available package manager and delegates to the matching script:
+That script detects the available package manager, delegates to the matching OS script, then
+automatically runs `bases/python-tools.sh` if Python is present.
+
+### OS-level scripts
 
 | Script | Package manager | Distros |
 | --- | --- | --- |
@@ -14,6 +17,17 @@ That script detects the available package manager and delegates to the matching 
 | `bases/dnf.sh` | `dnf` | RHEL 8+, Fedora, UBI8 |
 | `bases/yum.sh` | `yum` | CentOS 7, RHEL 7 |
 | `bases/zypper.sh` | `zypper` | openSUSE, SLES |
+
+### Python tools (optional — runs if Python is detected)
+
+`bases/python-tools.sh` is called automatically after OS-level installation when `python3` or
+`python` is found in the image. It covers:
+
+| Tool | Mechanism |
+| --- | --- |
+| `twine`, `poetry`, any `requests`-based tool | cert appended to `certifi` bundle |
+| `pip` / `pip3` | `pip config set global.cert` |
+| `poetry` | `poetry config certificates.ca-bundle` |
 
 ## Setup
 
@@ -87,12 +101,13 @@ docker-cert-injector/
 ├── .env                   # your local values — git-ignored
 ├── Dockerfile
 ├── bases/
-│   ├── install-cert.sh    # entrypoint: detects OS, calls the right script
+│   ├── install-cert.sh    # entrypoint: detects OS, calls OS script then python-tools if needed
 │   ├── apk.sh
 │   ├── apt.sh
 │   ├── dnf.sh
 │   ├── yum.sh
-│   └── zypper.sh
+│   ├── zypper.sh
+│   └── python-tools.sh    # certifi + pip + poetry (auto-called if Python detected)
 └── scripts/
     ├── env.sh             # generates .env from template if absent, then sources it
     └── build.sh           # validates env, runs docker build
