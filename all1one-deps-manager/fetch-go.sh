@@ -40,6 +40,8 @@ check_args() {
     fi
     PROJECT_DIR="$(cd "$(dirname "$GO_MOD_FILE")" && pwd)"
     OUT_DIR="${2:-${OUT_DIR:-out/go}}"
+    mkdir -p "$OUT_DIR"
+    OUT_DIR="$(cd "$OUT_DIR" && pwd)"
     LOG_FILE="${LOG_FILE:-${OUT_DIR}/go.log}"
 }
 
