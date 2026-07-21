@@ -61,14 +61,23 @@ status (`OK`/`KO`/`SKIP`) in the log.
 
 ## Usage per script
 
-### npm — `fetch-npm.sh <package-lock.json> [out_dir]`
+### npm — `fetch-npm.sh <package-lock.json> [out_dir] [--deep]`
 
 ```bash
 ./fetch-npm.sh path/to/package-lock.json
+./fetch-npm.sh path/to/package-lock.json --deep   # deep fetch
 ```
 
 Downloads every tarball resolved in the lockfile. `PARALLEL` (default 4)
 controls the number of concurrent downloads.
+
+With `--deep`, the download is delegated to
+[node-tgz-downloader](https://github.com/Meir017/node-tgz-downloader) (the
+`download-tgz` CLI) instead of the built-in jq/curl extraction — useful for
+a more thorough pull, with built-in retries and tarball validation. If
+`download-tgz` isn't installed, the script offers to install it (`npm
+install -g node-tgz-downloader`). Its output is reformatted into the same
+`OK`/`KO`/`SKIP` log convention as the rest of this repo.
 
 ### PyPI — `fetch-pypi.sh <requirements.txt|pyproject.toml> [out_dir]`
 
