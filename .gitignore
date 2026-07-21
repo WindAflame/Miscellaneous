@@ -1,0 +1,16 @@
+# Build / fetch output directories (all1one-deps-manager/out, etc.)
+out/
+dist/
+build/
+
+# Dependency caches
+node_modules/
+gomodcache/
+
+# Environment files
+.env
+.env.local
+
+# Packaged/archived artifacts
+*.zip
+*.tar.gz
