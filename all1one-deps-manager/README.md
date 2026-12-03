@@ -1,7 +1,7 @@
 # all1one-deps-manager
 
 Scripts to fetch dependencies (Docker images, Go modules, npm/PyPI packages,
-VS Code extensions) on an internet-connected machine, transfer them into an
+VS Code extensions, Packer plugins, Ansible collections) on an internet-connected machine, transfer them into an
 airgapped environment, and publish the ones that have an internal registry
 equivalent (Go, npm, PyPI) there.
 
@@ -32,6 +32,8 @@ workflow is therefore split in a few steps:
 | `fetch-go.sh` | `go.mod` / `go.sum` | `go get -u ./...` then `go mod tidy` |
 | `fetch-docker.sh` | `images.txt` (free-form list) | edit the file |
 | `fetch-vscode.sh` | `extensions.txt` (free-form list) | edit the file |
+| `fetch-packer.sh` | `plugins.txt` (free-form list) or a `*.pkr.hcl` template | edit the file |
+| `fetch-ansible.sh` | `requirements.yml` or `collections.txt` (free-form list) | edit the file |
 
 **Important for npm/PyPI/Go**: these three ecosystems already have a
 lockfile resolved upstream by their native tooling. These scripts are simple
@@ -40,9 +42,12 @@ the native tool (`npm update`, `go get -u`, ...) on the connected machine,
 then rerun the fetch script. They don't have a built-in "grab the latest
 version" option.
 
-`fetch-docker.sh` and `fetch-vscode.sh` don't have that intermediate
-lockfile (their input file is a plain hand-written list): that's why only
-these two offer an option to go fetch a newer version directly.
+`fetch-docker.sh`, `fetch-vscode.sh`, `fetch-packer.sh` and
+`fetch-ansible.sh` don't have that intermediate lockfile (neither Packer
+nor ansible-galaxy produce one: their input is a hand-written list, or the
+native file holding version constraints): that's why only these offer an
+option to go fetch a newer version directly (`--force-update`). In their
+lists, a pinned version acts as the lock; a missing version means "latest".
 
 | Script | Pushes into | Reads from |
 |---|---|---|
@@ -124,6 +129,55 @@ to the latest version) or `publisher.name@x.y.z` (pinned, downloaded as-is
 unless `--force-update`). `--vscode-version` restricts resolution to
 versions compatible with the target airgapped environment's VS Code
 version.
+
+### Packer — `fetch-packer.sh <plugins.txt|template.pkr.hcl> [out_dir] [--force-update]`
+
+```bash
+./fetch-packer.sh plugins.txt
+./fetch-packer.sh build.pkr.hcl                  # resolves required_plugins
+./fetch-packer.sh plugins.txt --force-update     # ignore pins, take latest
+```
+
+Packer has no lockfile, so two inputs are accepted:
+
+- `plugins.txt`: one plugin per line, `<source> [version]` (also
+  `<source>@v<version>`), e.g. `github.com/hashicorp/amazon 1.8.4`. Without
+  a version, the newest release is installed. Each line goes through
+  `packer plugins install`.
+- a `*.pkr.hcl` template: its `required_plugins` constraints are resolved by
+  `packer init` (`-upgrade` with `--force-update`).
+
+Plugins are installed into `out/packer/plugins/`, which has the exact
+layout of Packer's plugin directory (binary + `_SHA256SUM`). On the
+airgapped side, copy it to `~/.config/packer/plugins/` or point
+`PACKER_PLUGIN_PATH` at it. Requires `packer` on the connected machine;
+plugins are fetched for **that machine's OS/arch** (Packer limitation), so
+run it on the same platform as the target. Set `GITHUB_TOKEN` if you hit
+the GitHub API rate limit.
+
+### Ansible — `fetch-ansible.sh <requirements.yml|collections.txt> [out_dir] [--force-update]`
+
+```bash
+./fetch-ansible.sh requirements.yml
+./fetch-ansible.sh collections.txt --force-update
+```
+
+- `requirements.yml` (preferred, native format): the `collections:` list
+  (plain names or `name`/`version`/`source`/`type` entries). Roles are
+  ignored: `ansible-galaxy` has no download command for them.
+- `collections.txt`: one collection per line, `<namespace.name> [version]`
+  where version can be `1.2.3`, `==1.2.3` or a range like `:>=1.5.0`.
+
+Each collection is downloaded with its dependencies via `ansible-galaxy
+collection download` (`GALAXY_SERVER` to use another Galaxy / Automation
+Hub, `GALAXY_EXTRA_ARGS` for e.g. `--no-deps`). An exact version already
+present is skipped. The script then writes `out/ansible/requirements.yml`
+listing the tarballs (newest version per collection), so on the airgapped
+side:
+
+```bash
+cd out/ansible && ansible-galaxy collection install -r requirements.yml
+```
 
 ## Publishing to an internal registry (airgapped side)
 

@@ -8,6 +8,7 @@ PACKAGES_FILE="packages_published.txt"
 
 # Counters
 PUBLISHED_COUNT=0
+SKIPPED_COUNT=0
 EXISTS_COUNT=0
 ERROR_COUNT=0
 
@@ -91,6 +92,13 @@ check_npm_credentials() {
     echo "[OK] npm configured for $REGISTRY"
 }
 
+get_npm_auth_header() {
+    local host_path token
+    host_path=$(echo "$REGISTRY" | sed -E 's#^https?://##')
+    token=$(npm config get "//${host_path}:_authToken" 2>/dev/null)
+    [[ -n "$token" && "$token" != "undefined" ]] && echo "$token"
+}
+
 is_windows_path() {
     [[ "$1" =~ ^[a-zA-Z]:[/\\] ]]
 }
@@ -125,7 +133,12 @@ publish_packages() {
         name=$(basename "$file")
 
         echo "[PUBLISH] $name" | tee -a "$LOG_FILE"
-        if output=$(npm publish "$file" --registry="$REGISTRY" 2>&1); then
+        # --provenance=false: some packages ship "publishConfig.provenance":
+        # true for their real GitHub Actions release; that needs an OIDC
+        # token from a supported CI provider that a private/internal
+        # registry mirror never has, so force it off (the CLI flag beats
+        # publishConfig; a plain npm_config_provenance env var does not).
+        if output=$(npm publish "$file" --registry="$REGISTRY" --provenance=false 2>&1); then
             echo "[OK] $name" | tee -a "$LOG_FILE"
             echo "$name" >> "$PACKAGES_FILE"
             (( PUBLISHED_COUNT++ )) || true
